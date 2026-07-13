@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Romão Cred - Painel Geral</title>
+    <style>
+        :root {
+            --bg-main: #0b0b0b;
+            --bg-panel: #141414;
+            --bg-panel-light: #1a1a1a;
+            --border-color: #333333;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --primary: #cccccc;
+            --primary-hover: #e0e0e0;
+            --success: #2e7d32;
+            --danger: #d32f2f;
+            --warning: #f9a825;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; padding: 1.5rem; }
+
+        header {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .brand h1 { font-size: 1.6rem; color: var(--text-main); }
+        .brand span { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* --- CAIXA DE JUROS / DASHBOARD --- */
+        .section-title { margin: 2rem 0 1rem 0; border-left: 4px solid var(--primary); padding-left: 0.5rem; font-size: 1.4rem; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-kpi { background-color: var(--bg-panel); border: 1px solid var(--border-color); padding: 1.25rem; border-radius: 6px; }
+        .card-kpi .label { color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; }
+        .card-kpi .value { font-size: 1.6rem; font-weight: 700; margin-top: 0.4rem; }
+        .card-kpi .value.green { color: #69f0ae; }
+        .card-kpi .value.red { color: #ff5252; }
+
+        .layout-main { display: flex; flex-direction: column; gap: 2rem; }
+        .panel-box { background-color: var(--bg-panel); border: 1px solid var(--border-color); padding: 1.5rem; border-radius: 6px; }
+        
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group.inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.9rem; }
+        input, select, textarea { width: 100%; background-color: var(--bg-main); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.75rem; border-radius: 4px; font-size: 1rem; }
+
+        .btn { background-color: var(--primary); color: #000; border: none; padding: 0.75rem 1.5rem; border-radius: 4px; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+        .btn:hover { background-color: var(--primary-hover); }
+        .btn.good { background-color: var(--success); color: #fff; }
+        .btn.danger { background-color: var(--danger); color: #fff; }
+        .btn.small { padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+
+        .table-responsive { width: 100%; overflow-x: auto; margin-top: 0.5rem; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th, td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); }
+        th { color: var(--text-muted); background-color: rgba(255,255,255,0.01); }
+
+        .dias-semana-table { width: 100%; text-align: center; margin-top: 0.5rem; border: 1px solid var(--border-color); }
+        .dias-semana-table th, .dias-semana-table td { padding: 0.5rem; }
+        .dias-semana-table input { width: 18px; height: 18px; cursor: pointer; }
+
+        /* --- VISUAL TOTALMENTE ABERTO PARA PARCELAS E ABATIMENTOS --- */
+        .client-block { background-color: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 6px; padding: 1.5rem; margin-bottom: 1.5rem; }
+        .client-info-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem; }
+        
+        .status-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; }
+        .status-dot.pendente { background-color: var(--warning); }
+        .status-dot.atrasado { background-color: var(--danger); }
+        .status-dot.pago { background-color: var(--success); }
+        .status-dot.parcial { background-color: var(--warning); border: 2px solid #fff; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background-color: var(--bg-panel); border: 1px solid var(--border-color); padding: 2rem; border-radius: 6px; width: 100%; max-width: 450px; }
+        .modal-buttons { display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1.5rem; }
+
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background-color: var(--bg-panel-light); border-left: 4px solid var(--primary); color: var(--text-main); padding: 1rem; margin-top: 10px; border-radius: 4px; }
+        .toast.success { border-left-color: var(--success); }
+        .toast.error { border-left-color: var(--danger); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <h1>Romão Cred</h1>
+            <span>Sistema Unificado de Gestão Operacional</span>
+        </div>
+        <button class="btn danger small" id="sync-btn">☁️ Exportar Backup</button>
+    </header>
+
+    <!-- RESUMO DE CAIXA E JUROS (SISTEMA AUTOMÁTICO) -->
+    <div class="section-title">📊 Caixa de Juros e Controle de Capital</div>
+    <div class="grid-cards">
+        <div class="card-kpi"><div class="label">Disponível no Caixa</div><div class="value green" id="kpi-caixa">R$ 0,00</div></div>
+        <div class="card-kpi"><div class="label">Capital Puro na Rua</div><div class="value red" id="kpi-capital-rua">R$ 0,00</div></div>
+        <div class="card-kpi"><div class="label">Juros Projetados (A Receber)</div><div class="value green" id="kpi-lucro-esperado">R$ 0,00</div></div>
+        <div class="card-kpi"><div class="label">Total Bruto na Rua</div><div class="value" id="kpi-retorno-esperado">R$ 0,00</div></div>
+        <div class="card-kpi"><div class="label">Juros Ganhos (Mês Atual)</div><div class="value green" id="kpi-lucro-mes">R$ 0,00</div></div>
+        <div class="card-kpi"><div class="label">Parcelas em Atraso</div><div class="value red" id="kpi-atrasadas">0</div></div>
+    </div>
+
+    <div class="layout-main">
+        
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <div class="panel-box">
+            <h3 style="margin-bottom: 1rem;">Novo Empréstimo / Cadastrar Dívida</h3>
+            <form id="form-cadastro-divida">
+                <div class="form-group inline">
+                    <div><label>Nome do Cliente *</label><input type="text" id="cad-nome" required></div>
+                    <div><label>Telefone</label><input type="text" id="cad-tel" placeholder="(62) 99999-9999"></div>
+                </div>
+                <div class="form-group inline">
+                    <div><label>Capital Puro Concedido (R$) *</label><input type="number" step="0.01" id="cad-v-emprestado" required></div>
+                    <div><label>Valor Total Cobrado com Juros (R$) *</label><input type="number" step="0.01" id="cad-v-total" required></div>
+                </div>
+                <div class="form-group inline">
+                    <div><label>Nº Parcelas *</label><input type="number" id="cad-qtd-parcelas" required min="1"></div>
+                    <div><label>Intervalo (Dias) *</label><input type="number" id="cad-intervalo" value="7" required min="1"></div>
+                    <div><label>Data Primeiro Vencimento *</label><input type="date" id="cad-data-inicio" required></div>
+                </div>
+                <div class="form-group">
+                    <label>Dias da Semana Autorizados:</label>
+                    <table class="dias-semana-table">
+                        <thead><tr><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td><input type="checkbox" id="chk-seg" checked></td>
+                                <td><input type="checkbox" id="chk-ter" checked></td>
+                                <td><input type="checkbox" id="chk-qua" checked></td>
+                                <td><input type="checkbox" id="chk-qui" checked></td>
+                                <td><input type="checkbox" id="chk-sex" checked></td>
+                                <td><input type="checkbox" id="chk-sab" checked></td>
+                                <td><input type="checkbox" id="chk-dom"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button type="submit" class="btn good" style="width: 100%;">Gerar Contrato de Dívida</button>
+            </form>
+        </div>
+
+        <!-- ABA DE ABATER DÍVIDA TOTALMENTE ABERTA -->
+        <div>
+            <div class="section-title">📝 Painel Prático para Abatimento e Recebimento de Parcelas</div>
+            <div style="margin-bottom: 1rem;"><input type="text" id="filtro-cliente-nome" placeholder="🔍 Digite o nome do cliente para filtrar a lista instantaneamente..."></div>
+            <div id="clientes-lista-container"></div>
+        </div>
+
+        <!-- ENTRADAS E SAÍDAS MANUAIS DE CAIXA -->
+        <div class="panel-box">
+            <h3>Movimentações Avulsas de Caixa</h3>
+            <div class="form-group inline" style="margin-top:1rem;">
+                <div><label>Valor (R$)</label><input type="number" step="0.01" id="caixa-valor" placeholder="0.00"></div>
+                <div><label>Histórico / Descrição</label><input type="text" id="caixa-desc" placeholder="Ex: Entrada de Capital Próprio"></div>
+            </div>
+            <div style="display:flex; gap:1rem;">
+                <button class="btn good" id="btn-injetar-caixa" style="flex:1;">Injetar Saldo</button>
+                <button class="btn danger" id="btn-retirar-caixa" style="flex:1;">Retirar Saldo</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INTERFACE FLUTUANTE DE ABATIMENTO -->
+    <div class="modal" id="modal-recebimento">
+        <div class="modal-content">
+            <h3 style="margin-bottom:1rem;" id="modal-rec-titulo">Abater Parcela</h3>
+            <div class="form-group">
+                <label>Tipo de Operação</label>
+                <select id="modal-rec-tipo">
+                    <option value="parcial">Pagamento Parcial (Abatimento)</option>
+                    <option value="integral">Quitação Integral da Parcela</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Valor Recebido (R$)</label>
+                <input type="number" step="0.01" id="modal-rec-valor">
+            </div>
+            <div class="form-group">
+                <label>Data de Recebimento</label>
+                <input type="date" id="modal-rec-data">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn" id="modal-rec-cancelar" style="background:#555; color:#fff;">Voltar</button>
+                <button class="btn good" id="modal-rec-confirmar">Confirmar Lançamento</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script>
+        let DB = { caixaSaldo: 10000, movimentacoes: [], clientes: [] };
+
+        function carregarBanco() {
+            const dados = localStorage.getItem('romao_cred_r30_db');
+            if (dados) { try { DB = JSON.parse(dados); } catch(e) { } }
+            else { salvarBanco(); }
+        }
+
+        function salvarBanco() {
+            localStorage.setItem('romao_cred_r30_db', JSON.stringify(DB));
+            atualizarDashboard();
+        }
+
+        document.getElementById('form-cadastro-divida').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const nome = document.getElementById('cad-nome').value.trim();
+            const tel = document.getElementById('cad-tel').value.trim();
+            const capPuro = parseFloat(document.getElementById('cad-v-emprestado').value);
+            const valTotal = parseFloat(document.getElementById('cad-v-total').value);
+            const qtdParc = parseInt(document.getElementById('cad-qtd-parcelas').value);
+            const intervalo = parseInt(document.getElementById('cad-intervalo').value);
+            const dataInicStr = document.getElementById('cad-data-inicio').value;
+
+            if (valTotal <= capPuro) { alert("Valor total precisa ser maior que o capital puro!"); return; }
+
+            const diasPermitidos = [
+                document.getElementById('chk-dom').checked, document.getElementById('chk-seg').checked,
+                document.getElementById('chk-ter').checked, document.getElementById('chk-qua').checked,
+                document.getElementById('chk-qui').checked, document.getElementById('chk-sex').checked,
+                document.getElementById('chk-sab').checked
+            ];
+
+            let parcelasGeradas = [];
+            let jurosPorParcela = (valTotal - capPuro) / qtdParc;
+            let capitalPorParcela = capPuro / qtdParc;
+            let valorParcelaBruta = valTotal / qtdParc;
+
+            let dataCorrente = new Date(dataInicStr + 'T00:00:00');
+
+            for (let i = 1; i <= qtdParc; i++) {
+                if (i > 1) dataCorrente.setDate(dataCorrente.getDate() + intervalo);
+                while (!diasPermitidos[dataCorrente.getDay()]) { dataCorrente.setDate(dataCorrente.getDate() + 1); }
+
+                parcelasGeradas.push({
+                    numero: i,
+                    dataVencimento: dataCorrente.toISOString().split('T')[0],
+                    valorOriginal: valorParcelaBruta,
+                    valorCapitalPuro: capitalPorParcela,
+                    valorJurosOrig: jurosPorParcela,
+                    valorSaldoDevedor: valorParcelaBruta,
+                    status: 'PENDENTE',
+                    pagamentos: []
+                });
+            }
+
+            DB.clientes.push({
+                id: 'c_' + Date.now(),
+                nome: nome,
+                telefone: tel,
+                divida: { capitalPuroOriginal: capPuro, valorTotalOriginal: valTotal, parcelas: parcelasGeradas }
+            });
+
+            DB.caixaSaldo -= capPuro;
+            DB.movimentacoes.push({ data: new Date().toISOString().split('T')[0], tipo: 'RETIRADA', desc: `Empréstimo Concedido: ${nome}`, valor: capPuro });
+            
+            salvarBanco();
+            exibirToast("Contrato gerado!");
+            document.getElementById('form-cadastro-divida').reset();
+            renderizarClientesLista();
+        });
+
+        document.getElementById('filtro-cliente-nome').addEventListener('input', renderizarClientesLista);
+
+        function renderizarClientesLista() {
+            const container = document.getElementById('clientes-lista-container');
+            container.innerHTML = '';
+            const busca = document.getElementById('filtro-cliente-nome').value.toLowerCase();
+            const hojeStr = new Date().toISOString().split('T')[0];
+
+            DB.clientes.forEach(cliente => {
+                if (busca && !cliente.nome.toLowerCase().includes(busca)) return;
+
+                let totalPago = 0;
+                let saldoDevedor = 0;
+                cliente.divida.parcelas.forEach(p => {
+                    saldoDevedor += p.status !== 'PAGO' ? p.valorSaldoDevedor : 0;
+                    if(p.pagamentos) p.pagamentos.forEach(pg => totalPago += pg.valorPagoBruto);
+                });
+
+                const div = document.createElement('div');
+                div.className = 'client-block';
+                
+                let linhasParcelas = '';
+                cliente.divida.parcelas.forEach(p => {
+                    let stDot = 'pendente';
+                    if (p.status === 'PAGO') stDot = 'pago';
+                    if (p.status === 'PARCIAL') stDot = 'parcial';
+                    if (p.status !== 'PAGO' && p.dataVencimento < hojeStr) stDot = 'atrasado';
+
+                    let acaoHtml = p.status === 'PAGO' 
+                        ? `<span style="color:#69f0ae; font-size:0.85rem;">✓ Quitada</span>` 
+                        : `<button class="btn good small" onclick="abrirModalRecebimento('${cliente.id}', ${p.numero})">Abater / Receber</button>`;
+
+                    linhasParcelas += `
+                        <tr>
+                            <td>Parcela ${p.numero}</td>
+                            <td>${formatarDataBR(p.dataVencimento)}</td>
+                            <td>${formatarMoeda(p.valorOriginal)}</td>
+                            <td><strong>${formatarMoeda(p.valorSaldoDevedor)}</strong></td>
+                            <td><span class="status-dot ${stDot}"></span>${p.status}</td>
+                            <td>${acaoHtml}</td>
+                        </tr>
+                    `;
+                });
+
+                div.innerHTML = `
+                    <div class="client-info-bar">
+                        <div>
+                            <h2>${cliente.nome}</h2>
+                            <span style="color:var(--text-muted); font-size:0.85rem;">Contato: ${cliente.telefone || 'Não informado'}</span>
+                        </div>
+                        <div style="text-align:right; font-size:0.9rem;">
+                            <div>Total Emprestado: <strong>${formatarMoeda(cliente.divida.valorTotalOriginal)}</strong></div>
+                            <div>Já Amortizado: <span style="color:#69f0ae;">${formatarMoeda(totalPago)}</span> | Saldo Restante: <span style="color:#ff5252;">${formatarMoeda(saldoDevedor)}</span></div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table>
+                            <thead><tr><th>Nº Parcela</th><th>Vencimento</th><th>Valor Base</th><th>Saldo Devedor Atual</th><th>Estado</th><th>Ação Direta</th></tr></thead>
+                            <tbody>${linhasParcelas}</tbody>
+                        </table>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        let cSelId = null, pSelNum = null;
+        function abrirModalRecebimento(cId, pNum) {
+            cSelId = cId; pSelNum = pNum;
+            const c = DB.clientes.find(cli => cli.id === cId);
+            const p = c.divida.parcelas.find(parc => parc.numero === pNum);
+
+            document.getElementById('modal-rec-titulo').innerText = `Registrar Baixa: Parcela ${pNum} - ${c.nome}`;
+            document.getElementById('modal-rec-valor').value = p.valorSaldoDevedor.toFixed(2);
+            document.getElementById('modal-rec-data').value = new Date().toISOString().split('T')[0];
+            document.getElementById('modal-recebimento').style.display = 'flex';
+        }
+
+        document.getElementById('modal-rec-cancelar').addEventListener('click', () => document.getElementById('modal-recebimento').style.display = 'none');
+
+        document.getElementById('modal-rec-confirmar').addEventListener('click', function() {
+            const tipo = document.getElementById('modal-rec-tipo').value;
+            const valor = parseFloat(document.getElementById('modal-rec-valor').value);
+            const dataB = document.getElementById('modal-rec-data').value;
+
+            const c = DB.clientes.find(cli => cli.id === cSelId);
+            const p = c.divida.parcelas.find(parc => parc.numero === pSelNum);
+
+            if (!valor || valor <= 0 || valor > p.valorSaldoDevedor) { alert("Valor de abatimento inválido!"); return; }
+
+            let proporcao = valor / p.valorOriginal;
+            let jurosRec = p.valorJurosOrig * proporcao;
+            let capAmortizado = p.valorCapitalPuro * proporcao;
+
+            if (tipo === 'integral' || valor === p.valorSaldoDevedor) {
+                let jaPago = (p.valorOriginal - p.valorSaldoDevedor) / p.valorOriginal;
+                jurosRec = p.valorJurosOrig * (1 - jaPago);
+                capAmortizado = p.valorCapitalPuro * (1 - jaPago);
+                p.valorSaldoDevedor = 0; p.status = 'PAGO';
+            } else {
+                p.valorSaldoDevedor -= valor; p.status = 'PARCIAL';
+            }
+
+            if (!p.pagamentos) p.pagamentos = [];
+            p.pagamentos.push({ dataBaixa: dataB, valorPagoBruto: valor, amortizado: capAmortizado, jurosRec: jurosRec });
+
+            DB.caixaSaldo += valor;
+            DB.movimentacoes.push({ data: dataB, tipo: 'INJEÇÃO', desc: `Rec. Parc ${p.numero} - ${c.nome} (${p.status})`, valor: valor });
+
+            salvarBanco();
+            document.getElementById('modal-recebimento').style.display = 'none';
+            renderizarClientesLista();
+            exibirToast("Abatimento processado com sucesso!");
+        });
+
+        document.getElementById('btn-injetar-caixa').addEventListener('click', () => movimentarCaixaManual('INJEÇÃO'));
+        document.getElementById('btn-retirar-caixa').addEventListener('click', () => movimentarCaixaManual('RETIRADA'));
+
+        function movimentarCaixaManual(tipo) {
+            const valEl = document.getElementById('caixa-valor');
+            const descEl = document.getElementById('caixa-desc');
+            const v = parseFloat(valEl.value); const d = descEl.value.trim();
+            if(!v || !d) { alert("Informe valores válidos!"); return; }
+            if(tipo === 'RETIRADA' && DB.caixaSaldo < v) { alert("Saldo insuficiente!"); return; }
+
+            DB.caixaSaldo += (tipo === 'INJEÇÃO' ? v : -v);
+            DB.movimentacoes.push({ data: new Date().toISOString().split('T')[0], tipo: tipo, desc: d, valor: v });
+            salvarBanco();
+            valEl.value = ''; descEl.value = '';
+            exibirToast("Caixa updated!");
+        }
+
+        function atualizarDashboard() {
+            document.getElementById('kpi-caixa').innerText = formatarMoeda(DB.caixaSaldo);
+            let capRua = 0, retEsp = 0, lucroPend = 0, atr = 0, mLucro = 0;
+            const hoje = new Date().toISOString().split('T')[0];
+            
+            // PEGA O ANO E MÊS ATUAL DO CALENDÁRIO (Ex: "2026-07") PARA TRAVAR O LUCRO DO MÊS CORRETO
+            const anoMesAtual = new Date().toISOString().slice(0, 7);
+
+            DB.clientes.forEach(c => {
+                c.divida.parcelas.forEach(p => {
+                    if (p.status !== 'PAGO') {
+                        let f = (p.valorSaldoDevedor / p.valorOriginal);
+                        capRua += p.valorCapitalPuro * f; retEsp += p.valorSaldoDevedor; lucroPend += p.valorJurosOrig * f;
+                        if(p.dataVencimento < hoje) atr++;
+                    }
+                    if(p.pagamentos) {
+                        p.pagamentos.forEach(pg => { 
+                            // SOMA APENAS OS LANÇAMENTOS DO MÊS VIGENTE
+                            if(pg.dataBaixa && pg.dataBaixa.startsWith(anoMesAtual)) {
+                                mLucro += pg.jurosRec; 
+                            }
+                        });
+                    }
+                });
+            });
+            document.getElementById('kpi-capital-rua').innerText = formatarMoeda(capRua);
+            document.getElementById('kpi-retorno-esperado').innerText = formatarMoeda(retEsp);
+            document.getElementById('kpi-lucro-esperado').innerText = formatarMoeda(lucroPend);
+            document.getElementById('kpi-atrasadas').innerText = atr;
+            document.getElementById('kpi-lucro-mes').innerText = formatarMoeda(mLucro);
+        }
+
+        function formatarMoeda(v) { return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v); }
+        function formatarDataBR(d) { if(!d) return '-'; const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
+        function exibirToast(m) { const c = document.getElementById('toast-container'); const t = document.createElement('div'); t.className = 'toast success'; t.innerText = m; c.appendChild(t); setTimeout(() => t.remove(), 3000); }
+
+        window.addEventListener('load', () => { carregarBanco(); renderizarClientesLista(); });
+    </script>
+</body>
+</html>
